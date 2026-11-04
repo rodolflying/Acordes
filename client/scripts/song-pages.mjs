@@ -9,7 +9,9 @@ import { sharpChord } from '../src/ChordUtils.js';
 
 const dist = new URL('../dist/', import.meta.url);
 const read = file => JSON.parse(readFileSync(new URL(file, dist), 'utf-8'));
-const site = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')).homepage.replace(/\/?$/, '/');
+// The address in canonical links, previews and the sitemap: GitHub Pages (homepage) unless the build
+// names another one (SITE_URL, the Cloudflare build)
+const site = (process.env.SITE_URL || JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')).homepage).replace(/\/?$/, '/');
 const escape = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const template = readFileSync(new URL('index.html', dist), 'utf-8');

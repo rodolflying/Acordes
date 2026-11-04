@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy to GitHub Pages and Cloudflare Pages
 
 on:
   push:
@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # Permiso necesario para empujar a la rama gh-pages
+    env:
+      # Los mismos de Supers (una cuenta de Cloudflare). Sin estos secretos del repo se publica solo en GitHub Pages
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -17,7 +21,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22' # Wrangler pide Node 22 o más
 
       - name: Install Dependencies
         working-directory: ./client
@@ -32,3 +36,20 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./client/dist
+
+      # https://acordate.pages.dev: el mismo sitio en la raíz (sin /Acordes/), con sus links apuntando a sí mismo.
+      # Los archivos de assets/ llevan un hash en el nombre, así que el navegador los guarda para siempre
+      - name: Build for Cloudflare Pages
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: ./client
+        env:
+          BASE_PATH: /
+          SITE_URL: https://acordate.pages.dev/
+        run: |
+          npm run build
+          printf '/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n' > dist/_headers
+
+      - name: Deploy to Cloudflare Pages
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: ./client
+        run: npx --yes wrangler@4 pages deploy dist --project-name acordate --branch main --commit-dirty=true
