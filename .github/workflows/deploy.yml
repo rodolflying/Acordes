@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+  workflow_dispatch: # botón "Run workflow" en Actions: vuelve a publicar sin hacer un commit
 
 jobs:
   deploy:
