@@ -141,7 +141,8 @@
    "escrito": "SOAD Toxicity",
    "pedido_por": "setlist de la banda",
    "fecha": "2026-10-21",
-   "estado": "sin_hoja"
+   "estado": "encontrada",
+   "url": "https://acordate.pages.dev/cancion/system-of-a-down/toxicity/"
   },
   {
    "artista": "System of a Down",
@@ -319,7 +320,8 @@
    "escrito": "Saosin Seven Years",
    "pedido_por": "setlist de la banda",
    "fecha": "2026-10-21",
-   "estado": "sin_hoja"
+   "estado": "encontrada",
+   "url": "https://acordate.pages.dev/cancion/saosin/seven-years/"
   },
   {
    "artista": "Lucybell",
@@ -399,7 +401,8 @@
    "escrito": "Linkinpark Runaway",
    "pedido_por": "setlist de la banda",
    "fecha": "2026-10-21",
-   "estado": "sin_hoja"
+   "estado": "encontrada",
+   "url": "https://acordate.pages.dev/cancion/linkin-park/runaway/"
   },
   {
    "artista": "Linkin Park",
@@ -407,7 +410,8 @@
    "escrito": "Linkinpark One Step",
    "pedido_por": "setlist de la banda",
    "fecha": "2026-10-21",
-   "estado": "sin_hoja"
+   "estado": "encontrada",
+   "url": "https://acordate.pages.dev/cancion/linkin-park/one-step-closer/"
   },
   {
    "artista": "Oasis",

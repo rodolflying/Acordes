@@ -379,7 +379,8 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
     // Fallback A: Embedded youtube_video metadata (from enriched_songs.json)
     if (song.youtube_video) {
       const defaultTrack = {
-        "Karaoke": {
+        // "Original": the song's own video, for a sheet we made from a tab and that has no karaoke yet
+        [song.youtube_video.original ? 'Original' : 'Karaoke']: {
           "id": song.youtube_video.id,
           "title": song.youtube_video.title,
           "youtube_url": `https://www.youtube.com/watch?v=${song.youtube_video.id}`
@@ -1383,9 +1384,9 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
 
                 {/* Exclusive 3-version selector */}
                 <div className="version-selector-container">
-                  <div className="sidebar-section-title">Elige versión de acompañamiento:</div>
+                  <div className="sidebar-section-title">{backingTracks.Original ? 'Sin karaoke todavía, la hoja sigue el video de la canción:' : 'Elige versión de acompañamiento:'}</div>
                   <div className="version-buttons-group">
-                    {['Karaoke', 'Instrumental', 'Backtrack'].map(version => {
+                    {(backingTracks.Original ? ['Original'] : ['Karaoke', 'Instrumental', 'Backtrack']).map(version => {
                       const trackInfo = backingTracks[version];
                       const isAvailable = !!trackInfo;
                       const isActive = activeVideoId === trackInfo?.id;
@@ -1402,6 +1403,7 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
                           }}
                         >
                           <span className="version-icon">
+                            {version === 'Original' && '🎬'}
                             {version === 'Karaoke' && '🎤'}
                             {version === 'Instrumental' && '🎸'}
                             {version === 'Backtrack' && '🥁'}

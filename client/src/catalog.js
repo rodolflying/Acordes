@@ -9,12 +9,14 @@ export const normKey = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 export const slugify = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-// Only these sites open in our own viewer; the rest open on their site
-export const isViewable = song => song.source === 'Cifra Club' || song.source === 'LaCuerda';
+// Only these sites open in our own viewer; the rest open on their site. Acordate: sheets we made ourselves
+// (hojas_propias.py), whose address is their own page
+export const isViewable = song => ['Cifra Club', 'LaCuerda', 'Acordate'].includes(song.source);
 
 const detectSource = (url) => {
     if (url.includes('cifraclub.com') || url.includes('cifraclub.com.br')) return 'Cifra Club';
     if (url.includes('lacuerda.net')) return 'LaCuerda';
+    if (url.includes('acordate.pages.dev')) return 'Acordate';
     if (url.includes('ukulele-tabs.com')) return 'Uku-Tabs';
     if (url.includes('ultimate-guitar.com')) return 'Ultimate Guitar';
     if (url.includes('chordify.net')) return 'Chordify';

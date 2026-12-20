@@ -73,6 +73,10 @@ def main():
         except Exception as e:
             print(f"Error copiando enriched_songs.json: {e}")
             
+    # Las hojas hechas por nosotros (desde una tablatura) reemplazan a lo que haya de esa canción
+    from hojas_propias import main as hojas_propias
+    hojas_propias()
+
     # Generar backing_tracks.json en la carpeta pública del cliente
     generate_backing_tracks()
 

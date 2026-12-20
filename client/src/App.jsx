@@ -781,7 +781,7 @@ function App() {
                           
                           <div className="card-actions">
                               <SaveStar saved={isSaved(cuenta, song.slug)} onClick={(e) => { e.stopPropagation(); saveSong(song); }} />
-                              {(song.source === 'Cifra Club' || song.source === 'LaCuerda') && (
+                              {isViewable(song) && (
                                   <i className="fas fa-volume-up play-indicator" title="Visualizador local disponible"></i>
                               )}
                               <i className="fas fa-external-link-alt external-link" title="Abrir en pestaña nueva" onClick={(e) => { e.stopPropagation(); window.open(song.url, '_blank'); }}></i>
@@ -825,7 +825,7 @@ function App() {
                     {randomModal.folder !== 'Otros' && <div className="song-artist">{randomModal.folder}</div>}
                 </div>
                 <div style={{display: 'flex', gap: '1rem', flexDirection: 'column'}}>
-                    {(randomModal.source === 'Cifra Club' || randomModal.source === 'LaCuerda') && (
+                    {isViewable(randomModal) && (
                       <button 
                         className="btn btn-primary" 
                         style={{justifyContent: 'center', width: '100%'}}

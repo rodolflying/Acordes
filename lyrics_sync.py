@@ -16,6 +16,8 @@ letra de LRCLIB es de otra versión y la canción se queda con el avance proporc
 sync_offsets.json corrige, en las demás, un video corrido en bloque respecto de la letra de LRCLIB:
     { "<url de la canción>": {"segundos": 1.2, ...} }   (positivo: en el video se canta después)
 Lo genera experiments/chord_check/offsets.py midiendo la voz guía de tus karaokes.
+Las hojas propias (hojas_propias.json) ya traen sus puntos, con el segundo exacto de cada acorde: se usan tal cual
+mientras la página muestre el video con que se hicieron.
 
 Uso:
     python lyrics_sync.py      # también lo corre preload_chords.py al final
@@ -36,6 +38,7 @@ PUBLIC = ROOT / 'client' / 'public'
 CACHE_FILE = ROOT / 'lrclib_cache.json'  # respuestas de LRCLIB, para no repetir descargas
 OFFSETS_FILE = ROOT / 'sync_offsets.json'  # desfase medido de cada video respecto de la letra
 ALIGNED_FILE = ROOT / 'aligned_lyrics.json'  # la letra con los tiempos reales de tu video
+OWN_FILE = ROOT / 'hojas_propias.json'  # hojas hechas desde una tablatura, con sus puntos (hojas_propias.py)
 KARAOKE_FILE = ROOT / 'karaoke_lyrics.json'  # la letra exacta que pinta tu video karaoke (karaoke_timings.py)
 
 SECTION = re.compile(r'^(intro|coro|estribillo|verso|puente|solo|final|outro|chorus|verse|bridge|'
@@ -381,12 +384,17 @@ def generate_sync_points():
                if k.get('amontonadas', 0) <= 0.10 or not aligned.get(url, {}).get('lrc')}
     aligned = {**aligned, **karaoke}
 
+    own = json.loads(OWN_FILE.read_text(encoding='utf-8')) if OWN_FILE.exists() else {}
+
     # Solo importa en canciones con video: pistas de Karaokes o videos vinculados a mano
     urls = set(tracks) | {url for url, e in enriched.items() if e.get('youtube_video')}
     sync_points, sin_letra = {}, []
     for url in sorted(urls):
         song, sheet = enriched.get(url), preloaded.get(url)
         if not song or not sheet or not sheet.get('content'):
+            continue
+        if url in own and (url not in tracks or own[url]['video']['id'] in {t['id'] for t in tracks[url].values()}):
+            sync_points[url] = own[url]['puntos']
             continue
         points = song_points(url, song, sheet['content'], aligned, offsets, cache)
         if points:

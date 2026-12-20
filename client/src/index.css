@@ -2342,6 +2342,12 @@ input#search:focus {
 .added-note i {
     color: var(--signal);
 }
+/* Inside the sheet (where a sheet we made says where it comes from) it is prose, not columns: it wraps */
+.chord-sheet .added-note {
+    margin: 0;
+    white-space: normal;
+    font-family: inherit;
+}
 
 /* ====== Your lists (Listas.jsx) ====== */
 .nav-note {

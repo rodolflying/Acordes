@@ -127,7 +127,7 @@ def find_sheet(artist: str, title: str, skip: set = frozenset()) -> tuple[str, d
 
 def card_name(p: dict) -> str:
     """Nombre del marcador ("Título - Artista - Sitio"), el formato que entiende enricher.py."""
-    site = 'Cifra Club' if 'cifraclub' in p['url'] else 'LaCuerda'
+    site = 'Cifra Club' if 'cifraclub' in p['url'] else 'Acordate' if 'acordate' in p['url'] else 'LaCuerda'
     return f"{p['titulo']} - {p['artista']} - {site}"
 
 
@@ -148,7 +148,7 @@ def main(retry: bool = False):
 
     # Las encontradas que todavía no están precargadas (pedidos que llegaron con su url)
     for p in data['pedidos']:
-        if p['estado'] == 'encontrada' and p['url'] not in preloaded:
+        if p['estado'] == 'encontrada' and p['url'] not in preloaded and 'acordate' not in p['url']:  # ésas las pone hojas_propias.py
             sheet = (scrape_cifraclub if 'cifraclub' in p['url'] else scrape_lacuerda)(p['url'])
             time.sleep(0.3)
             if chords_in(sheet):

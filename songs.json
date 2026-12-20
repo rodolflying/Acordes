@@ -3435,6 +3435,11 @@
                     "url": "https://www.cifraclub.com/coldplay/a-sky-full-of-stars/"
                 },
                 {
+                    "name": "Toxicity - System of a Down - Acordate",
+                    "type": "url",
+                    "url": "https://acordate.pages.dev/cancion/system-of-a-down/toxicity/"
+                },
+                {
                     "name": "Chop Suey! - System of a Down - Cifra Club",
                     "type": "url",
                     "url": "https://www.cifraclub.com/system-of-a-down/chop-suey/"
@@ -3520,6 +3525,11 @@
                     "url": "https://www.cifraclub.com/saosin/voices/"
                 },
                 {
+                    "name": "Seven Years - Saosin - Acordate",
+                    "type": "url",
+                    "url": "https://acordate.pages.dev/cancion/saosin/seven-years/"
+                },
+                {
                     "name": "Fe - Lucybell - Cifra Club",
                     "type": "url",
                     "url": "https://www.cifraclub.com/lucybell/fe/"
@@ -3558,6 +3568,16 @@
                     "name": "Crawling - Linkin Park - Cifra Club",
                     "type": "url",
                     "url": "https://www.cifraclub.com/linkin-park/crawling/"
+                },
+                {
+                    "name": "Runaway - Linkin Park - Acordate",
+                    "type": "url",
+                    "url": "https://acordate.pages.dev/cancion/linkin-park/runaway/"
+                },
+                {
+                    "name": "One Step Closer - Linkin Park - Acordate",
+                    "type": "url",
+                    "url": "https://acordate.pages.dev/cancion/linkin-park/one-step-closer/"
                 },
                 {
                     "name": "Stand by Me - Oasis - Cifra Club",

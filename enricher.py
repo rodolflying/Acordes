@@ -139,7 +139,7 @@ def parse_song_name(name: str) -> tuple[str, str]:
     parts = re.split(r'\s*[-–]\s*', clean)
     if len(parts) >= 2:
         # Remove known site names from last part
-        sites = ['cifra club', 'cifraclub', 'ultimate guitar', 'chordify', 'uku-tabs', 'ukulele tabs']
+        sites = ['acordate', 'cifra club', 'cifraclub', 'ultimate guitar', 'chordify', 'uku-tabs', 'ukulele tabs']
         filtered = [p for p in parts if p.lower().strip() not in sites]
         if len(filtered) >= 2:
             title = filtered[0].strip()
@@ -522,6 +522,7 @@ def save_enriched(data: dict):
 def detect_source(url: str) -> str:
     if 'cifraclub.com' in url: return 'Cifra Club'
     if 'lacuerda.net' in url: return 'LaCuerda'
+    if 'acordate.pages.dev' in url: return 'Acordate'
     if 'ukulele-tabs.com' in url: return 'Uku-Tabs'
     if 'ultimate-guitar.com' in url: return 'Ultimate Guitar'
     if 'chordify.net' in url: return 'Chordify'
@@ -623,7 +624,7 @@ def enrich_all(force: bool = False, test_limit: int = 0):
     
     # Filter non-music URLs
     music_domains = ['cifraclub.com', 'lacuerda.net', 'ultimate-guitar.com', 
-                     'chordify.net', 'ukulele-tabs.com']
+                     'chordify.net', 'ukulele-tabs.com', 'acordate.pages.dev']
     songs = [s for s in songs if any(d in s['url'] for d in music_domains)]
     
     print(f"\n📊 Canciones de sitios musicales: {len(songs)}")

@@ -248,7 +248,7 @@ def main(use_audio=True):
     totals, songs = {'bloque': 0, 'linea': 0, 'audio': 0}, 0
     for url, sheet in preloaded.items():
         original = sheet.get('content_original', sheet.get('content'))
-        if not original:
+        if not original or sheet.get('source') == 'Acordate':  # en las nuestras, sin acordes = sigue el mismo
             continue
         content, stats = complete(original, audio_for(url) if audio_for else None)
         if content != original:
