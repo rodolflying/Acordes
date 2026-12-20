@@ -1,4 +1,4 @@
-import{r as Ma,j as gl}from"./index-d34c3a06.js";/**
+import{r as Ma,j as gl}from"./index-31e0fb79.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT

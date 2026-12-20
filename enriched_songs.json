@@ -2065,7 +2065,12 @@
       ],
       "listeners": 2023567,
       "playcount": 41695461,
-      "enriched_at": "2026-06-01T22:46:29.157200"
+      "enriched_at": "2026-06-01T22:46:29.157200",
+      "youtube_video": {
+        "id": "Uoox9fpmDP0",
+        "title": "Bôa -  Duvet (Official Video)",
+        "original": true
+      }
     },
     "https://www.cifraclub.com/pearl-jam/even-flow/simplificada.html": {
       "artist": "Pearl Jam",
@@ -7003,6 +7008,122 @@
       "listeners": 26000,
       "playcount": 207121,
       "enriched_at": "2026-10-25T17:04:01.390080"
+    },
+    "https://acordate.pages.dev/cancion/system-of-a-down/toxicity/": {
+      "artist": "System of a Down",
+      "title": "Toxicity",
+      "folder": "Pedidos",
+      "source": "Acordate",
+      "mood": "Enérgico",
+      "mood_emoji": "⚡",
+      "theme": "Existencial",
+      "theme_emoji": "🌀",
+      "energy": "Alta",
+      "genre": "metal",
+      "year": 2001,
+      "country": "US",
+      "lastfm_tags": [],
+      "listeners": null,
+      "playcount": null,
+      "enriched_at": "2026-12-20T01:34:09.224691",
+      "youtube_video": {
+        "id": "iywaBOMvYLI",
+        "title": "System Of A Down - Toxicity (Official HD Video)",
+        "original": true
+      },
+      "llm_fields": [
+        "country",
+        "genre",
+        "year"
+      ],
+      "reclassified_by": "claude-opus-5-5 2026-12-20"
+    },
+    "https://acordate.pages.dev/cancion/saosin/seven-years/": {
+      "artist": "Saosin",
+      "title": "Seven Years",
+      "folder": "Pedidos",
+      "source": "Acordate",
+      "mood": "Melancólico",
+      "mood_emoji": "🌙",
+      "theme": "Existencial",
+      "theme_emoji": "🌀",
+      "energy": "Alta",
+      "genre": "post-hardcore",
+      "year": 2003,
+      "country": "US",
+      "lastfm_tags": [],
+      "listeners": null,
+      "playcount": null,
+      "enriched_at": "2026-12-20T01:34:11.388732",
+      "youtube_video": {
+        "id": "vWdB1UgKhc4",
+        "title": "Saosin - Seven Years",
+        "original": true
+      },
+      "llm_fields": [
+        "country",
+        "genre",
+        "year"
+      ],
+      "reclassified_by": "claude-opus-5-5 2026-12-20"
+    },
+    "https://acordate.pages.dev/cancion/linkin-park/runaway/": {
+      "artist": "Linkin Park",
+      "title": "Runaway",
+      "folder": "Pedidos",
+      "source": "Acordate",
+      "mood": "Enérgico",
+      "mood_emoji": "⚡",
+      "theme": "Libertad",
+      "theme_emoji": "🕊️",
+      "energy": "Alta",
+      "genre": "nu metal",
+      "year": 2000,
+      "country": "US",
+      "lastfm_tags": [],
+      "listeners": null,
+      "playcount": null,
+      "enriched_at": "2026-12-20T01:34:13.580507",
+      "youtube_video": {
+        "id": "ig-fyQqf510",
+        "title": "Runaway - Linkin Park (Hybrid Theory)",
+        "original": true
+      },
+      "llm_fields": [
+        "country",
+        "genre",
+        "year"
+      ],
+      "reclassified_by": "claude-opus-5-5 2026-12-20"
+    },
+    "https://acordate.pages.dev/cancion/linkin-park/one-step-closer/": {
+      "artist": "Linkin Park",
+      "title": "One Step Closer",
+      "folder": "Pedidos",
+      "source": "Acordate",
+      "mood": "Enérgico",
+      "mood_emoji": "⚡",
+      "theme": "Existencial",
+      "theme_emoji": "🌀",
+      "energy": "Alta",
+      "genre": "nu metal",
+      "year": 2000,
+      "country": "US",
+      "lastfm_tags": [],
+      "listeners": null,
+      "playcount": null,
+      "enriched_at": "2026-12-20T01:34:16.887781",
+      "youtube_video": {
+        "id": "sKtl7-_6AjE",
+        "title": "One Step Closer",
+        "original": true
+      },
+      "llm_fields": [
+        "country",
+        "genre",
+        "year"
+      ],
+      "reclassified_by": "claude-opus-5-5 2026-12-20"
     }
   }
 }
