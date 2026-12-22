@@ -77,6 +77,12 @@ function MilkDrop({ data, getTime, rgb, theme, step, onFallback, reel }) {
     let audio;
     (async () => {
       try {
+        // Starting it freezes the page for a moment: the sheet goes first, and it waits until nothing else is going on
+        if (!reel) {
+          await new Promise(resolve => window.requestIdleCallback
+            ? requestIdleCallback(resolve, { timeout: 2000 }) : setTimeout(resolve, 500));
+        }
+        if (cancelled) return;
         const [{ default: butterchurn }, { default: isSupported }, presets] = await Promise.all([
           import('butterchurn'),
           import('butterchurn/lib/isSupported.min'),

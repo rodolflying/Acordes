@@ -2,7 +2,8 @@
 hojas_propias.py — Pone en la página las hojas hechas por nosotros (no bajadas de Cifra Club ni LaCuerda).
 
 hojas_propias.json las guarda: {url: {artista, titulo, video: {id, title}, content, puntos}}. Las escribe
-experiments/gp_tabs/hoja_desde_tab.py --pagina <url>, desde una tablatura Guitar Pro calzada con el audio.
+experiments/gp_tabs/hoja_desde_tab.py --pagina <url>, desde una tablatura Guitar Pro calzada con el audio,
+y hoja_desde_audio.py, desde el audio solo cuando no hay tablatura a mano.
 "puntos" dice cuándo suena cada renglón y cada acorde en ese video; lo usa lyrics_sync.py.
 
 La url es la de la canción en la página: su marcador si ya está en el repertorio, o

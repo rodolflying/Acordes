@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import CelestialIcon from './CelestialIcon';
-import { buildSongs, pickBest, isViewable } from './catalog';
+import { isViewable } from './catalog';
+import { loadCatalog, loadChordShapes } from './datos';
 import { useCuenta, ops, isSaved, FAVORITAS } from './cuenta';
 import { SaveStar, SaveSheet, ListBar } from './Listas';
 import './index.css';
 
 const ThreeBackground = React.lazy(() => import('./ThreeBackground'));
-const SongViewer = React.lazy(() => import('./SongViewer'));
+// Not React.lazy, which always flashes its fallback once: arriving at a song, its code comes with the page (preload in
+// scripts/song-pages.mjs) and is ready before the list of songs
+let SongViewer = null;
+const importViewer = () => import('./SongViewer').then(m => { SongViewer = m.default; });
 const DashboardModal = React.lazy(() => import('./DashboardModal'));
 
 // Only defined in dev (client/.env.development); undefined in the GitHub Pages build
@@ -23,6 +27,9 @@ const slugInPath = () => {
   const m = path.startsWith(BASE) && path.slice(BASE.length).match(/^cancion\/([^/]+\/[^/]+)\/?$/);
   return m ? m[1] : null;
 };
+
+// Work that can wait until the browser has nothing better to do
+const whenIdle = window.requestIdleCallback ? fn => window.requestIdleCallback(fn, { timeout: 3000 }) : fn => setTimeout(fn, 300);
 
 const PAGE_SIZES = [24, 48, 96, Infinity]; // Infinity = all songs on one page
 
@@ -74,7 +81,8 @@ function App() {
   const [selectedSlug, setSelectedSlug] = useState(slugInPath);
   const [randomModal, setRandomModal] = useState(null); // contains random song obj
   const [backingTracksDict, setBackingTracksDict] = useState({});
-  const [syncPointsDict, setSyncPointsDict] = useState({});
+  const [viewerReady, setViewerReady] = useState(false);
+  const [idle, setIdle] = useState(false); // the list is on screen: time for the 3D background and the song view's code
   // The whole experience (your karaoke video + the sheet following it) is the main view, so the site starts there
   const [filterHasBackingTrack, setFilterHasBackingTrack] = useState(true);
   // Your lists (cuenta.js): the open one replaces the folder filter, and the song whose "Guardar en…" is open
@@ -116,37 +124,19 @@ function App() {
 
   const loadData = async () => {
     try {
-        const response = await fetch(`${BASE}songs.json`);
-        const data = await response.json();
-        
-        let enrichedData = { songs: {} };
-        try {
-            const enrichedRes = await fetch(`${BASE}enriched_songs.json`);
-            enrichedData = await enrichedRes.json();
-        } catch (e) {
-            console.log('No se pudo cargar la metadata enriquecida, usando datos básicos.');
-        }
+        const { songs: catalog, tracks } = await loadCatalog();
+        setAllSongs(catalog);
+        setBackingTracksDict(tracks);
 
-        try {
-            const dbRes = await fetch(`${BASE}chords_db.json`);
-            setChordDb(await dbRes.json());
-        } catch(e) {
-            console.log('No se pudo cargar la base de datos de acordes');
-        }
-
-        const mergedSongs = buildSongs(data, enrichedData.songs);
-
-        setAllSongs(mergedSongs);
-        
         const fSet = new Set();
-        mergedSongs.forEach(song => {
+        catalog.forEach(song => {
             if (song.folder && song.folder !== 'Otros') {
                 fSet.add(song.folder);
             }
         });
         
         // Agregar 'Otros' al final si existe alguna canción en esa categoría
-        const hasOthers = mergedSongs.some(s => s.folder === 'Otros');
+        const hasOthers = catalog.some(s => s.folder === 'Otros');
         const foldersArray = Array.from(fSet).sort((a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'}));
         if (hasOthers) foldersArray.push('Otros');
         
@@ -156,33 +146,26 @@ function App() {
     }
   };
 
-  const loadBackingTracksList = async () => {
-    try {
-      const res = await fetch(`${BASE}backing_tracks.json`);
-      if (res.ok) {
-        const data = await res.json();
-        setBackingTracksDict(data.backing_tracks || {});
-      }
-    } catch(e) {
-      console.log("No se pudo cargar la lista de backing tracks estáticos");
-    }
-  };
-
-  // Seconds at which each lyric line is sung (lyrics_sync.py), so the sheet follows the video line by line
-  const loadSyncPoints = async () => {
-    try {
-      const res = await fetch(`${BASE}sync_points.json`);
-      if (res.ok) setSyncPointsDict(await res.json());
-    } catch(e) {
-      console.log("No se pudieron cargar los tiempos de las letras");
-    }
-  };
-
   useEffect(() => {
     loadData();
-    loadBackingTracksList();
-    loadSyncPoints();
   }, []);
+
+  // The list goes first; what it doesn't need comes once it is on screen
+  useEffect(() => {
+    if (allSongs.length && !selectedSlug) whenIdle(() => { setIdle(true); importViewer().then(() => setViewerReady(true)); });
+  }, [allSongs.length > 0, !selectedSlug]);
+  useEffect(() => {
+    if (selectedSlug && !SongViewer) importViewer().then(() => setViewerReady(true));
+  }, [selectedSlug]);
+
+  // The chord diagrams: right away for a song, or while you look at the list
+  const wantsShapes = Boolean(selectedSlug) || idle;
+  useEffect(() => {
+    if (wantsShapes) loadChordShapes().then(setChordDb).catch(() => {
+      console.log('No se pudo cargar la base de datos de acordes');
+      setChordDb({ chords: {} }); // the sheet shows anyway, without diagrams
+    });
+  }, [wantsShapes]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -204,9 +187,12 @@ function App() {
     }
   };
 
+  // Arriving straight at a song, the list behind it isn't built until you go back to it
+  const listNeeded = useRef(false);
+  if (!selectedSlug) listNeeded.current = true;
+
   // One card per song (catalog.js)
-  const songs = useMemo(() => pickBest(allSongs, backingTracksDict, syncPointsDict),
-    [allSongs, backingTracksDict, syncPointsDict]);
+  const songs = useMemo(() => allSongs.filter(s => !s.repetida), [allSongs]);
 
   const handleRandom = () => {
     const pool = filteredSongs.length ? filteredSongs : songs; // from what you're looking at (karaoke by default)
@@ -519,10 +505,10 @@ function App() {
     <>
       {!selectedSlug && !performanceMode && (
         <Suspense fallback={<div className="three-placeholder" />}>
-          <ThreeBackground />
+          {idle ? <ThreeBackground /> : <div className="three-placeholder" />}
         </Suspense>
       )}
-      <div id="app" className={performanceMode ? 'no-animations' : ''}>
+      {listNeeded.current && <div id="app" className={performanceMode ? 'no-animations' : ''}>
         <aside>
             <div className="logo-container">
                 <div className="logo-icon">
@@ -814,7 +800,7 @@ function App() {
                 </nav>
             )}
         </main>
-      </div>
+      </div>}
 
       {randomModal && (
         <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', zIndex: 1000, display: 'grid', placeItems: 'center'}}>
@@ -845,27 +831,24 @@ function App() {
         </div>
       )}
 
-      {selectedSong && (
-        <Suspense fallback={
+      {selectedSong && (!viewerReady ? (
           <div className="viewer-loading-overlay">
             <div className="viewer-loading-card">
               <i className="fas fa-spinner fa-spin fa-2x" style={{color: 'var(--active-mood-color, var(--primary))'}}></i>
               <p style={{marginTop: '1rem', color: 'var(--text-muted)'}}>Cargando acordes...</p>
             </div>
           </div>
-        }>
+        ) : (
           <SongViewer 
             song={selectedSong} 
             chordDb={chordDb} 
             backingTracks={backingTracksDict[selectedSong.url]}
-            syncPoints={syncPointsDict[selectedSong.url]}
             onClose={closeSong}
             onVideoLinked={handleVideoLinked}
             saved={isSaved(cuenta, selectedSong.slug)}
             onSave={() => saveSong(selectedSong)}
           />
-        </Suspense>
-      )}
+      ))}
 
       {savingSong && (
         <SaveSheet song={savingSong} cuenta={cuenta} update={updateCuenta} onClose={() => setSavingSong(null)} />

@@ -7124,6 +7124,40 @@
         "year"
       ],
       "reclassified_by": "claude-opus-5-5 2026-12-20"
+    },
+    "https://acordate.pages.dev/cancion/system-of-a-down/b-y-o-b/": {
+      "artist": "System of a Down",
+      "title": "B.Y.O.B.",
+      "folder": "Pedidos",
+      "source": "Cifra Club",
+      "mood": "Enérgico",
+      "mood_emoji": "⚡",
+      "theme": "Protesta",
+      "theme_emoji": "✊",
+      "energy": "Alta",
+      "genre": "metal",
+      "year": null,
+      "country": "XW",
+      "lastfm_tags": [
+        "alternative metal",
+        "metal",
+        "rock",
+        "alternative",
+        "system of a down",
+        "nu metal",
+        "hard rock",
+        "heavy metal",
+        "progressive metal",
+        "political"
+      ],
+      "listeners": 1784736,
+      "playcount": 18967755,
+      "enriched_at": "2026-10-22T00:00:24.024880",
+      "youtube_video": {
+        "id": "zUzd9KyIDrM",
+        "title": "System Of A Down - B.Y.O.B. (Official HD Video)",
+        "original": true
+      }
     }
   }
 }

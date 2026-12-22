@@ -100,12 +100,15 @@ def generate_backing_tracks():
     import re
     import sys
     
+    # "Ya son las 4" es el video "Ya Son Las Cuatro"
+    numbers = dict(zip('2 3 4 5 6 7 8 9 10'.split(), 'dos tres cuatro cinco seis siete ocho nueve diez'.split()))
+
     def normalize_string(s: str) -> str:
         import unicodedata
         s = s.lower()
         s = ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn')
         s = re.sub(r'[^a-z0-9\s]', '', s)
-        return " ".join(s.split())
+        return " ".join(numbers.get(w, w) for w in s.split())
         
     # Palabras que el nombre de un video agrega además del título ("Oficial Familiar", "(Official Video)")
     noise = {'oficial', 'official', 'video', 'videoclip', 'clip', 'lyric', 'lyrics', 'letra', 'audio', 'version',

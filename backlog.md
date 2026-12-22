@@ -7,14 +7,16 @@
 ## 📋 Backlog General
 - [ ] Volver a renderizar en Karaokes los 10 karaokes con tramos de palabras amontonadas en sus subtítulos (Fuego 37 %, Virtual Insanity 26 %, Un Coco 18 %, A Modern Myth 18 %, Gil 15 %, I'm Gone 11 %, M.A.I, Beautiful Lie, Turista, El Tesoro) y correr `Actualizar-Acordes`; mientras, Fuego, Virtual Insanity y Gil usan la alineación de Whisper <!-- priority: MEDIUM, type: FIX, est: 20 -->
 - [ ] Ajustar los cambios de acorde al pulso de la canción (beat tracking) para la revisión y para el brillo del acorde <!-- priority: LOW, type: FEATURE, est: 30 -->
-- [ ] Corregir acordes mal escritos que el audio detecta (Fénix: D suena Dm), dejando la hoja original como alternativa <!-- priority: MEDIUM, type: FEATURE, est: 60 -->
+- [x] Corregir acordes mal escritos que el audio detecta (Fénix: D suena Dm), dejando la hoja original como alternativa (Fénix: D por Dm, G por G5 y C por C5; coincide con el audio 74 % del tiempo, antes 49 %; se agregan en `client/public/correcciones.json`) <!-- priority: MEDIUM, type: FEATURE, est: 60, done: 2026-12-22 -->
+- [x] Rehacer desde el audio las hojas malas (Ya son las 4, Anna Molly, B.Y.O.B.) con `experiments/gp_tabs/hoja_desde_audio.py` <!-- priority: HIGH, type: FEATURE, est: 60, done: 2026-12-22 -->
+- [x] Un karaoke que YouTube bloquea dentro de la página pasa solo a la versión que sí se ve, y el botón dice que está bloqueado <!-- priority: HIGH, type: FIX, est: 30, done: 2026-12-22 -->
 - [ ] Canciones que Whisper no pudo alinear y siguen con los tiempos de LRCLIB (Nada Nuevo Bajo el Sol, Sign of the Times, M.A.I, Mil Derrotas): revisar con 🎯 o alinear por tramos <!-- priority: LOW, type: FIX, est: 30 -->
-- [ ] Ofrecer el tono del video: transposición medida cuando la hoja está en otro tono (Talk Is Cheap +3, Mr. Brightside y Turista −1) <!-- priority: MEDIUM, type: FEATURE, est: 30 -->
-- [ ] Probar una red neuronal ya entrenada (BTC o Basic Pitch) para reconocer acordes y compararla con el método de plantillas <!-- priority: MEDIUM, type: FEATURE, est: 90 -->
+- [x] Ofrecer el tono del video: aviso sobre la hoja con la cejilla que corresponde y un botón que cambia los acordes (Talk Is Cheap +3, Mr. Brightside, Turista y Fix You −1; `experiments/chord_check/tonos.py`, 62 de 147 hojas medidas: las demás no tienen el audio guardado) <!-- priority: MEDIUM, type: FEATURE, est: 30, done: 2026-12-22 -->
+- [x] Probar una red neuronal ya entrenada para reconocer acordes y compararla con el método de plantillas (se probó lv-chordia en 49 canciones: 70 % a ciegas contra 67 % de las plantillas; es la que usa `experiments/gp_tabs/hoja_desde_audio.py`) <!-- priority: MEDIUM, type: FEATURE, est: 90, done: 2026-12-22 -->
 - [ ] Acordes versión propia: generar o corregir hojas desde el audio, dejando la original como versión alternativa <!-- priority: MEDIUM, type: FEATURE, est: 120 -->
 - [ ] Desarrollar módulo de extracción y generación automática de tablaturas musicalizadas <!-- priority: MEDIUM, type: FEATURE, est: 60 -->
-- [ ] Optimizar almacenamiento y búsqueda rápida en chords_db.json y enriched_songs.json <!-- priority: MEDIUM, type: REFACTOR, est: 45 -->
-- [ ] Integrar pruebas unitarias para el motor enricher.py (ya hay tests del parser de nombres en `tests/test_enricher.py`) <!-- priority: LOW, type: DEV, est: 30 -->
+- [x] Optimizar almacenamiento y búsqueda rápida en chords_db.json y enriched_songs.json (al construir el sitio, `song-pages.mjs` escribe `catalogo.json` y `formas.json`, con solo lo que la página muestra) <!-- priority: MEDIUM, type: REFACTOR, est: 45, done: 2026-12-22 -->
+- [x] Integrar pruebas unitarias para el motor enricher.py (`tests/test_enricher_motor.py`, sin red) <!-- priority: LOW, type: DEV, est: 30, done: 2026-12-22 -->
 - [ ] Bajar efectos visuales: un solo protagonista (íconos celestes o fondo 3D), notas flotantes fuera del texto, sin blur en las tarjetas <!-- priority: MEDIUM, type: UX, est: 45 -->
 
 ## ✅ Completadas

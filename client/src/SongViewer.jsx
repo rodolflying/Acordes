@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { findChordShape, renderSVGChord, sharpChord, transposeChord } from './ChordUtils';
+import { loadSheet } from './datos';
 import { SaveStar } from './Listas';
 import Visualizer, { VISUAL_STYLES } from './Visualizer';
 
@@ -110,7 +111,8 @@ const buildTimeline = (points, lines) => {
   points = merged;
   points.forEach(([t, line, anchors], j) => {
     const next = points[j + 1]?.[0] ?? t + 6;
-    const above = lines[line - 1]?.chordsOnly ? line - 1 : line;
+    // The chords over the sung line; a line that only has chords (a solo of our own sheets) stands alone
+    const above = lines[line - 1]?.chordsOnly && !lines[line]?.chordsOnly ? line - 1 : line;
     const length = Math.max(lines[line]?.length || 0, 1);
     // Column -> second while the line is sung: with the time of each word (Whisper on your video)
     // a chord comes in exactly when its syllable is sung; without it, at its share of the line
@@ -180,14 +182,24 @@ const lastAt = (list, t, key) => {
   return found;
 };
 
-const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, syncPoints, onVideoLinked, saved, onSave }) => {
-  const [loading, setLoading] = useState(true);
+const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, onVideoLinked, saved, onSave }) => {
+  const [fetching, setFetching] = useState(true);
+  // The sheet and its diagrams appear together, already in place (below, useLayoutEffect): one after the other, the
+  // diagrams pushed the sheet down
+  const loading = fetching || !chordDb;
   const [error, setError] = useState(null);
   const [content, setContent] = useState('');
   const [displayContent, setDisplayContent] = useState('');
   // Lines the sheet left without chords that complete_chords.py filled ({bloque, linea, audio})
   const [addedChords, setAddedChords] = useState(null);
+  // Seconds at which each lyric line is sung (lyrics_sync.py), so the sheet follows the video line by line
+  const [syncPoints, setSyncPoints] = useState(null);
   const [transposeDelta, setTransposeDelta] = useState(0);
+  // The video sounds in another key than the sheet: { cejilla: the capo the sheet asks for, semitonos: how far }
+  const [videoTone, setVideoTone] = useState(null);
+  // Chords that sound different in the video: { cambios: { D: 'Dm' }, motivo }; asWritten shows the sheet without them
+  const [fixes, setFixes] = useState(null);
+  const [asWritten, setAsWritten] = useState(false);
   const [diagrams, setDiagrams] = useState([]);
   const [selectedChordSvg, setSelectedChordSvg] = useState(null);
   // "Acorde en pantalla": the chord you're at, big, and the one that comes next. Off until you turn it on;
@@ -231,6 +243,8 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
   // The video panel minimized to a small player in a corner: it keeps playing and the sheet keeps following
   const [videoMini, setVideoMini] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState(null);
+  // Videos YouTube doesn't let play inside another page (a rights claim, by country): their player says so on loading
+  const [blockedVideos, setBlockedVideos] = useState([]);
   const [backingTracks, setBackingTracks] = useState(null);
   const [loadingTracks, setLoadingTracks] = useState(true);
 
@@ -245,6 +259,15 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
   const [syncWithVideo, setSyncWithVideo] = useState(() => {
     return localStorage.getItem('syncWithVideo') !== 'false';
   });
+  // YouTube's player (1 MB) waits until the sheet is on screen, so it doesn't compete with it for the connection
+  const [sheetPainted, setSheetPainted] = useState(false);
+  useEffect(() => {
+    if (loading || sheetPainted) return;
+    const show = () => setSheetPainted(true);
+    const frame = requestAnimationFrame(() => setTimeout(show));
+    const timer = setTimeout(show, 800); // a tab in the background paints nothing
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [loading]);
   const iframeRef = useRef(null);
   const playerRef = useRef(freshPlayer()); // last time, duration, state and rate reported by YouTube
   const syncOffsetRef = useRef(0); // manual correction (px) made by the user while the video plays
@@ -348,24 +371,16 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
     if (!REEL) localStorage.setItem('sheetFontScale', fontScale);
   }, [fontScale]);
 
-  // Fetch Backing Tracks matching this song from local uploader JSON
-  useEffect(() => {
+  // Backing tracks of this song. Before the first paint (useLayoutEffect), so the screen comes already split with the video
+  useLayoutEffect(() => {
     setResumeAt(null); // another song starts from the top
     if (propBackingTracks) {
       setBackingTracks(propBackingTracks);
       
       // Determine default version to play (Karaoke -> Instrumental -> Backtrack)
       const versions = ['Karaoke', 'Instrumental', 'Backtrack'];
-      let defaultVer = null;
-      for (const v of versions) {
-        if (propBackingTracks[v]) {
-          defaultVer = v;
-          break;
-        }
-      }
-      if (!defaultVer) {
-        defaultVer = Object.keys(propBackingTracks)[0];
-      }
+      const defaultVer = versions.find(v => propBackingTracks[v] && !propBackingTracks[v].bloqueado)
+        || versions.find(v => propBackingTracks[v]) || Object.keys(propBackingTracks)[0];
       const linked = Object.values(propBackingTracks).find(t => t.id === LINKED_VIDEO);
 
       if (defaultVer) {
@@ -471,6 +486,10 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
           player.subscribed = true;
           ['onStateChange', 'onPlaybackRateChange'].forEach(ev => postToPlayer('addEventListener', [ev]));
         }
+        if (data?.event === 'initialDelivery' && data.info?.videoData?.isPlayable === false) {
+          const id = iframeRef.current.src.match(/embed\/([\w-]+)/)?.[1];
+          if (id) setBlockedVideos(ids => ids.includes(id) ? ids : [...ids, id]);
+        }
         const info = typeof data?.info !== 'number' ? data?.info
           : data.event === 'onStateChange' ? { playerState: data.info }
           : data.event === 'onPlaybackRateChange' ? { playbackRate: data.info } : null;
@@ -504,6 +523,13 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
     };
   }, []);
 
+  // A blocked karaoke gives way to the next version of the same song that does play
+  useEffect(() => {
+    if (!blockedVideos.includes(activeVideoId)) return;
+    const next = ['Karaoke', 'Instrumental', 'Backtrack'].map(v => backingTracks?.[v]?.id).find(id => id && !blockedVideos.includes(id));
+    if (next) setActiveVideoId(next);
+  }, [blockedVideos, activeVideoId, backingTracks]);
+
   // YouTube only reports playback events once the page says it's listening;
   // repeat until the player answers, since it may not be ready right at load
   const connectPlayer = (iframe) => {
@@ -525,13 +551,7 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
       try {
         let contentData = null;
         try {
-            const staticRes = await fetch(`${import.meta.env.BASE_URL}preloaded_songs.json`);
-            if (staticRes.ok) {
-                const preloaded = await staticRes.json();
-                if (preloaded[song.url]) {
-                    contentData = preloaded[song.url];
-                }
-            }
+            contentData = await loadSheet(song.url);
         } catch (e) {
             console.log('No preloaded data found, falling back to local server...');
         }
@@ -550,18 +570,21 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
         } else {
           setContent(contentData.content);
           setAddedChords(contentData.added_chords || null);
+          setSyncPoints(contentData.points || null);
+          setVideoTone(contentData.tone || null);
+          setFixes(contentData.fixes || null);
         }
       } catch (err) {
         setError('Error de conexión al cargar la canción.');
       } finally {
-        setLoading(false);
+        setFetching(false);
       }
     };
 
     fetchSong();
   }, [song]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!content) {
         setDisplayContent('');
         return;
@@ -574,17 +597,25 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
     const chordElements = tempDiv.querySelectorAll('.chord');
     chordElements.forEach(el => {
         const originalChord = el.innerText.trim();
-        const shown = transposeDelta === 0 ? sharpChord(originalChord) : transposeChord(originalChord, transposeDelta);
-        if (shown !== originalChord) el.innerText = shown;
+        const played = (!asWritten && fixes?.cambios[originalChord]) || originalChord;
+        const shown = transposeDelta === 0 ? sharpChord(played) : transposeChord(played, transposeDelta);
+        if (shown === originalChord) return;
+        el.innerText = shown;
+        // A longer or shorter name takes or gives spaces after it, so the next chords stay over their syllable
+        const after = el.nextSibling;
+        const spaces = after?.nodeType === Node.TEXT_NODE && after.data.match(/^ +(?=\S|$)/)?.[0].length;
+        if (!spaces) return;
+        const room = Math.max(1, spaces - (shown.length - originalChord.length));
+        after.data = ' '.repeat(room) + after.data.slice(spaces);
     });
     
     setDisplayContent(tempDiv.innerHTML);
-  }, [content, transposeDelta]);
+  }, [content, transposeDelta, fixes, asWritten]);
 
   // The sheet's text as big as fits without wrapping a chord line or the lyrics under it (wrapped, the chords lose
   // their columns; a long comment line may wrap). Phones and ?reel take it as the base size (--sheet-fit), which
   // A− A+ then scale like before
-  useEffect(() => {
+  useLayoutEffect(() => {
     const pre = contentRef.current?.querySelector('.chord-sheet');
     if (!displayContent || !pre) return;
     const lines = indexSheet(pre);
@@ -603,9 +634,9 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [displayContent, fontScale]);
+  }, [displayContent, fontScale, loading]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (displayContent && contentRef.current && chordDb && chordDb.chords) {
       const chordElements = contentRef.current.querySelectorAll('.chord');
       const uniqueChords = [...new Set(Array.from(chordElements).map(el => el.innerText.trim()))];
@@ -629,7 +660,7 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
           });
       };
     }
-  }, [displayContent, chordDb, chordOnScreen]);
+  }, [displayContent, chordDb, chordOnScreen, loading]);
 
   useEffect(() => {
     if (isScrolling && !syncing) {
@@ -978,6 +1009,40 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
       return transposeDelta > 0 ? `+${transposeDelta}` : `${transposeDelta}`;
   };
 
+  const fixesNote = () => {
+    const swaps = Object.entries(fixes.cambios).map(([from, to]) => `${from} por ${to}`);
+    return (
+      <p className="added-note">
+        <i className="fas fa-wand-magic-sparkles"></i>{' '}
+        {asWritten ? 'Estos son los acordes de la hoja original. '
+          : `Cambiamos ${swaps.slice(0, -1).join(', ')}${swaps.length > 1 ? ' y ' : ''}${swaps.at(-1)}: ${fixes.motivo}. `}
+        <button type="button" className="note-action" onClick={() => setAsWritten(!asWritten)}>
+          {asWritten ? 'Ver los corregidos' : 'Ver los de la hoja original'}
+        </button>
+      </p>
+    );
+  };
+
+  // How to play along with a video in another key: moving the capo keeps the sheet's shapes; without one that
+  // reaches, the chords change
+  const toneNote = () => {
+    const { cejilla, semitonos } = videoTone;
+    const fret = cejilla + semitonos;
+    const steps = `${Math.abs(semitonos)} semitono${Math.abs(semitonos) === 1 ? '' : 's'}`;
+    const capo = fret === 0 ? 'toca sin cejilla' : fret > 0 && fret <= 7 ? `pon la cejilla en el traste ${fret}` : '';
+    return (
+      <p className="added-note">
+        <i className="fas fa-music"></i>{' '}
+        {transposeDelta === semitonos
+          ? `Los acordes ya están en el tono del video${cejilla ? `, con la cejilla en el traste ${cejilla}` : ''}. `
+          : `El video suena ${steps} más ${semitonos > 0 ? 'arriba' : 'abajo'} que esta hoja. Para tocar encima, ${capo ? `${capo} o ` : ''}`}
+        <button type="button" className="note-action" onClick={() => setTransposeDelta(transposeDelta === semitonos ? 0 : semitonos)}>
+          {transposeDelta === semitonos ? 'Volver al tono de la hoja' : `cambia los acordes a ${semitonos > 0 ? '+' : '−'}${Math.abs(semitonos)}`}
+        </button>
+      </p>
+    );
+  };
+
   const artist = song.clean_artist || song.folder || '';
   const title = song.clean_title || song.title || '';
   const defaultQuery = artist !== 'Otros' && artist !== 'Unknown' ? `${artist} ${title} karaoke` : `${title} karaoke`;
@@ -1060,8 +1125,10 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
         '--active-mood-rgb': song.mood ? (MOODS_CONFIG[song.mood]?.rgb || '255,255,255') : '242,184,75'
       }}
     >
+      {/* The background starts once the sheet is on screen: creating MilkDrop holds the main thread for a moment
+          (on a phone, seconds), and before it waited for the background to show the lyrics */}
       <Visualizer
-        style={visualStyle}
+        style={loading ? null : visualStyle}
         videoId={visualsId}
         getTime={videoTime}
         rgb={MOODS_CONFIG[song.mood]?.rgb || '242, 184, 75'}
@@ -1158,6 +1225,8 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
                     </div>
                   ))}
                 </div>
+                {videoTone && toneNote()}
+                {fixes && fixesNote()}
                 {addedChords && (addedChords.bloque + addedChords.linea + addedChords.audio) > 0 && (
                   <p className="added-note">
                     <i className="fas fa-wand-magic-sparkles"></i>{' '}
@@ -1359,7 +1428,7 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
                 {activeVideoId ? (
                   <div className="youtube-player-container">
                     <div className="youtube-player-wrapper">
-                      <iframe
+                      {sheetPainted && <iframe
                         key={activeVideoId}
                         ref={iframeRef}
                         onLoad={(e) => connectPlayer(e.currentTarget)}
@@ -1369,7 +1438,7 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
                         frameBorder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
-                      ></iframe>
+                      ></iframe>}
                     </div>
                     <div className="youtube-video-current-title" style={{ marginTop: '0.5rem' }}>
                       {Object.values(backingTracks).find(t => t.id === activeVideoId)?.title || 'Pista Seleccionada'}
@@ -1388,7 +1457,7 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
                   <div className="version-buttons-group">
                     {(backingTracks.Original ? ['Original'] : ['Karaoke', 'Instrumental', 'Backtrack']).map(version => {
                       const trackInfo = backingTracks[version];
-                      const isAvailable = !!trackInfo;
+                      const isAvailable = !!trackInfo && !blockedVideos.includes(trackInfo.id);
                       const isActive = activeVideoId === trackInfo?.id;
                       
                       return (
@@ -1410,7 +1479,7 @@ const SongViewer = ({ song, onClose, chordDb, backingTracks: propBackingTracks, 
                           </span>
                           <div className="version-label-info">
                             <span className="version-name">{version}</span>
-                            <span className="version-status">{isAvailable ? 'Disponible' : 'No disponible'}</span>
+                            <span className="version-status">{isAvailable ? 'Disponible' : trackInfo ? 'Bloqueado por YouTube' : 'No disponible'}</span>
                           </div>
                         </button>
                       );

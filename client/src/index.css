@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+@import './fuentes.css';
 
 /* Palette (see DESIGN.md): grays in three planes and ONE signal color. The signal marks the main action of
    each screen, what is selected and the chord sounding now; everything else stays neutral. Mood colors live
@@ -1183,6 +1183,13 @@ input#search:focus {
     }
 
 }/* Thematic background patterns & custom card overrides */
+/* The song covers the whole screen: the cards of the list behind it stop moving. (Hiding the list would be simpler, but
+   visibility is inherited and every nested `transition: all` delays it: names and icons came back a second late) */
+#app:has(~ #song-viewer) *,
+#app:has(~ #song-viewer) *::before,
+#app:has(~ #song-viewer) *::after {
+    animation-play-state: paused;
+}
 #song-viewer {
     display: flex;
     position: fixed;
@@ -2341,6 +2348,17 @@ input#search:focus {
 }
 .added-note i {
     color: var(--signal);
+}
+.note-action {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--active-mood-color, var(--primary));
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
 }
 /* Inside the sheet (where a sheet we made says where it comes from) it is prose, not columns: it wraps */
 .chord-sheet .added-note {

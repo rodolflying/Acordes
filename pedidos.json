@@ -159,8 +159,8 @@
    "escrito": "SOAD Byob",
    "pedido_por": "setlist de la banda",
    "fecha": "2026-10-21",
-   "estado": "sin_hoja",
-   "motivo": "la hoja encontrada no trae letra (partitura de ritmo o solo la intro)"
+   "estado": "encontrada",
+   "url": "https://acordate.pages.dev/cancion/system-of-a-down/b-y-o-b/"
   },
   {
    "artista": "System of a Down",

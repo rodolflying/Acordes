@@ -9,6 +9,14 @@ export const normKey = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 export const slugify = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
+// Name of a sheet's own file in the built site (hojas/<name>.json, written by scripts/song-pages.mjs): an
+// FNV-1a hash of the sheet's address, so a song downloads its sheet alone and not all of preloaded_songs.json
+export const sheetFile = url => {
+    let hash = 0x811c9dc5;
+    for (const ch of url) hash = Math.imul(hash ^ ch.codePointAt(0), 0x01000193);
+    return (hash >>> 0).toString(16).padStart(8, '0');
+};
+
 // Only these sites open in our own viewer; the rest open on their site. Acordate: sheets we made ourselves
 // (hojas_propias.py), whose address is their own page
 export const isViewable = song => ['Cifra Club', 'LaCuerda', 'Acordate'].includes(song.source);
@@ -149,3 +157,34 @@ export const pickBest = (allSongs, backingTracks = {}, syncPoints = {}) => {
     });
     return allSongs.filter(s => best.get(songKey(s)) === s);
 };
+
+// What the built site downloads instead of the raw files of public/ (see datos.js)
+
+// Every song without its empty fields; `repetida` marks the bookmarks of a song that already has a better card, and
+// `bloqueado` the videos YouTube didn't let play inside a page (videos_bloqueados.json): the song starts with another
+export const siteCatalog = (data, enrichedSongs, backingTracks = {}, syncPoints = {}, blocked = []) => {
+    const all = buildSongs(data, enrichedSongs);
+    const best = new Set(pickBest(all, backingTracks, syncPoints));
+    return {
+        songs: all.map(s => ({
+            ...Object.fromEntries(Object.entries(s).filter(([, value]) => value !== null)),
+            ...(!best.has(s) && { repetida: true }),
+        })),
+        tracks: Object.fromEntries(Object.entries(backingTracks).map(([url, versions]) => [url,
+            Object.fromEntries(Object.entries(versions).map(([name, { id, title }]) =>
+                [name, { id, title, ...(blocked.includes(id) && { bloqueado: true }) }]))])),
+    };
+};
+
+// A sheet with only what the page shows: the sheet, the lines we completed, its lyric times and, when the video doesn't
+// agree with it, how far its key is (tonos_video.json) and which chords sound different (correcciones.json: measured on
+// the audio by two methods; the sheet itself isn't touched, and the page can show it as written). content_original, the sheet before complete_chords.py, stays in
+// preloaded_songs.json for the scripts that read it
+export const siteSheet = ({ content, added_chords }, points, tone, fixes) => ({ content, added_chords, points, tone, fixes });
+
+// Each chord with the one position the page draws
+export const chordShapes = db => ({
+    chords: Object.fromEntries(Object.entries(db.chords).map(([key, shapes]) => [key, shapes
+        .filter(s => s.positions?.length)
+        .map(({ suffix, positions: [{ frets, baseFret, barres }] }) => ({ suffix, positions: [{ frets, baseFret, barres }] }))])),
+});
